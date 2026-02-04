@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Profile Setting</h2>
+<p class="text-muted">Update your profile information</p>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+
+        <form method="POST" action="/setting">
+
+            <div class="mb-3">
+                <label class="form-label">Full Name</label>
+                <input
+                    type="text"
+                    name="name"
+                    class="form-control"
+                    value="{{ user.name }}">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <input
+                    type="email"
+                    name="email"
+                    class="form-control"
+                    value="{{ user.email }}">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Role</label>
+                <input
+                    type="text"
+                    name="role"
+                    class="form-control"
+                    value="{{ user.role }}">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Organization</label>
+                <input
+                    type="text"
+                    name="org"
+                    class="form-control"
+                    value="{{ user.org }}">
+            </div>
+
+            <button type="submit" class="btn btn-dark">
+                Save Profile
+            </button>
+
+        </form>
+
+    </div>
+</div>
+{% endblock %}

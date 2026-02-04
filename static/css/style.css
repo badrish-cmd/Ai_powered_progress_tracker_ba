@@ -1,0 +1,52 @@
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background-color: #f8f9fa;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 220px;
+  height: 100vh;
+  background: #0f172a;
+  color: #e5e7eb;
+  position: fixed;
+  padding: 20px;
+}
+
+.sidebar h5 {
+  color: #fff;
+}
+
+.sidebar a {
+  display: block;
+  padding: 10px;
+  margin-bottom: 6px;
+  color: #c7d2fe;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.sidebar a:hover {
+  background: #1e293b;
+  color: #fff;
+}
+
+/* Main Content */
+.content {
+  margin-left: 240px;
+  padding: 30px;
+}
+
+/* Cards */
+.card {
+  border-radius: 12px;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.06);
+  border: none;
+}
+
+/* KPI Cards */
+.kpi-card {
+  padding: 20px;
+  text-align: center;
+  font-weight: 600;
+}

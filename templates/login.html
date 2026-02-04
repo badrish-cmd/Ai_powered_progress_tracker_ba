@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login | Predictify</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="d-flex align-items-center justify-content-center vh-100 bg-white">
+    <div class="card p-4 shadow-sm" style="width: 400px;">
+        
+        <div class="text-center mb-4">
+            <h3 class="fw-bold">Predictify</h3>
+            <p class="text-muted small">Sign in to your account</p>
+        </div>
+
+        <form method="POST" action="/login">
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input 
+                    type="text" 
+                    name="username" 
+                    class="form-control"
+                    placeholder="name@company.com"
+                    required
+                >
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input 
+                    type="password" 
+                    name="password" 
+                    class="form-control"
+                    placeholder="••••••••"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="btn btn-dark w-100">
+                Sign in
+            </button>
+        </form>
+
+        <p class="text-center text-muted small mt-4">
+            New to Predictify? <a href="/register">Create an account</a>
+        </p>
+    </div>
+</div>
+
+</body>
+</html>

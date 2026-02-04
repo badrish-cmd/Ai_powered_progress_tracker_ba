@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>KPI Overview</h2>
+<p class="text-muted">Detailed performance metrics analysis</p>
+
+<div class="row mt-4">
+
+    <!-- SALES BAR CHART -->
+    <div class="col-md-6">
+        <div class="card p-4 shadow-sm">
+            <h5>Quarterly Sales</h5>
+            <canvas id="salesChart"></canvas>
+        </div>
+    </div>
+
+    <!-- GROWTH PIE CHART -->
+    <div class="col-md-6">
+        <div class="card p-4 shadow-sm">
+            <h5>Growth Contribution</h5>
+            <canvas id="growthChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- KPI LIST -->
+<div class="row mt-5">
+    <div class="col-md-6">
+        <div class="card p-4 shadow-sm">
+            <h5>Top KPIs</h5>
+            <ul class="list-group">
+                <li class="list-group-item">Revenue: ₹{{ data.revenue }}</li>
+                <li class="list-group-item">Sales: {{ data.sales }}</li>
+                <li class="list-group-item">Growth: {{ data.growth }}%</li>
+                <li class="list-group-item">Conversion: {{ data.conversion }}%</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- CHART JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+new Chart(document.getElementById('salesChart'), {
+    type: 'bar',
+    data: {
+        labels: ['Q1','Q2','Q3','Q4'],
+        datasets: [{
+            label: 'Sales',
+            data: [120, 190, 300, 250]
+        }]
+    }
+});
+
+new Chart(document.getElementById('growthChart'), {
+    type: 'pie',
+    data: {
+        labels: ['Product A','Product B','Product C'],
+        datasets: [{
+            data: [40, 35, 25]
+        }]
+    }
+});
+</script>
+{% endblock %}

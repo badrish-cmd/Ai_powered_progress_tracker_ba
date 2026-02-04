@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Dashboard Overview</h2>
+<p class="text-muted">Business performance summary</p>
+
+<!-- KPI CARDS -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card p-3 text-center shadow-sm">
+            <h6>Revenue</h6>
+            <h4>₹{{ data.revenue }}</h4>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card p-3 text-center shadow-sm">
+            <h6>Sales</h6>
+            <h4>{{ data.sales }}</h4>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card p-3 text-center shadow-sm">
+            <h6>Growth</h6>
+            <h4>{{ data.growth }}%</h4>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card p-3 text-center shadow-sm">
+            <h6>Conversion</h6>
+            <h4>{{ data.conversion }}%</h4>
+        </div>
+    </div>
+</div>
+
+<!-- REVENUE GRAPH -->
+<div class="row mt-5">
+    <div class="col-md-8">
+        <div class="card p-4 shadow-sm">
+            <h5>Revenue Trend (Dummy Data)</h5>
+            <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- INSIGHT CARD -->
+<div class="card mt-5 p-4 shadow-sm">
+    <h5>AI Insight</h5>
+    <p>{{ data.insight }}</p>
+</div>
+
+<!-- CHART JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('revenueChart');
+
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+        datasets: [{
+            label: 'Revenue',
+            data: [4200, 4800, 4100, 5600, 5100, 6400, 6800],
+            borderWidth: 2,
+            tension: 0.4,
+            fill: false
+        }]
+    }
+});
+</script>
+{% endblock %}
