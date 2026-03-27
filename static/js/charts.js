@@ -1,16 +1,6 @@
-const ctx = document.getElementById('revenueChart');
+// Charts are now initialized inline in each template
+// This file is kept for any shared chart utilities
 
-if (ctx) {
-  new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
-      datasets: [{
-        label: 'Revenue',
-        data: [4200, 4800, 4100, 5600, 5100, 6400, 6800],
-        borderWidth: 2,
-        tension: 0.4
-      }]
-    }
-  });
-}
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 13;
+Chart.defaults.color = '#64748b';

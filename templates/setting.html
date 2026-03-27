@@ -1,56 +1,129 @@
 {% extends "base.html" %}
 
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block page_subtitle %}Manage your profile and preferences{% endblock %}
+
 {% block content %}
-<h2>Profile Setting</h2>
-<p class="text-muted">Update your profile information</p>
-
-<div class="row mt-4">
-    <div class="col-md-6">
-
-        <form method="POST" action="/setting">
-
-            <div class="mb-3">
-                <label class="form-label">Full Name</label>
-                <input
-                    type="text"
-                    name="name"
-                    class="form-control"
-                    value="{{ user.name }}">
+<div class="row g-4 fade-in">
+    <div class="col-lg-8">
+        <!-- Profile Information -->
+        <div class="settings-section">
+            <h5><i class="bi bi-person-fill"></i> Profile Information</h5>
+            {% if message %}
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle me-1"></i> {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
-
-            <div class="mb-3">
-                <label class="form-label">Email</label>
-                <input
-                    type="email"
-                    name="email"
-                    class="form-control"
-                    value="{{ user.email }}">
+            {% endif %}
+            {% if error %}
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-circle me-1"></i> {{ error }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
+            {% endif %}
+            <form method="POST" action="/setting">
+                <input type="hidden" name="action" value="profile">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" name="name" class="form-control" value="{{ user.name }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" name="email" class="form-control" value="{{ user.email }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Role</label>
+                        <input type="text" name="role" class="form-control" value="{{ user.role }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Organization</label>
+                        <input type="text" name="org" class="form-control" value="{{ user.org }}">
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn-primary-custom" style="width: auto;">
+                        <i class="bi bi-check-lg"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
 
-            <div class="mb-3">
-                <label class="form-label">Role</label>
-                <input
-                    type="text"
-                    name="role"
-                    class="form-control"
-                    value="{{ user.role }}">
+        <!-- Security Section -->
+        <div class="settings-section">
+            <h5><i class="bi bi-shield-lock-fill"></i> Security</h5>
+            {% if pw_message %}
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle me-1"></i> {{ pw_message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
-
-            <div class="mb-3">
-                <label class="form-label">Organization</label>
-                <input
-                    type="text"
-                    name="org"
-                    class="form-control"
-                    value="{{ user.org }}">
+            {% endif %}
+            {% if pw_error %}
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-circle me-1"></i> {{ pw_error }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
+            {% endif %}
+            <form method="POST" action="/setting">
+                <input type="hidden" name="action" value="password">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Current Password</label>
+                        <input type="password" name="current_password" class="form-control" placeholder="Enter current password" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">New Password</label>
+                        <input type="password" name="new_password" class="form-control" placeholder="Enter new password" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Confirm New Password</label>
+                        <input type="password" name="confirm_password" class="form-control" placeholder="Confirm new password" required>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn-primary-custom" style="width: auto;">
+                        <i class="bi bi-shield-check"></i> Change Password
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
-            <button type="submit" class="btn btn-dark">
-                Save Profile
-            </button>
+    <!-- Sidebar Info -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body-custom text-center" style="padding: 32px 20px;">
+                <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent)); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: #fff; font-size: 32px; font-weight: 700;">
+                    {{ user.name[0] | upper }}
+                </div>
+                <h5 style="font-weight: 700; margin-bottom: 4px;">{{ user.name }}</h5>
+                <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 4px;">{{ user.email }}</p>
+                <span class="badge-custom primary">{{ user.role }}</span>
+                <hr style="margin: 20px 0; border-color: var(--border);">
+                <div style="font-size: 13px; color: var(--text-secondary);">
+                    <p class="mb-2"><i class="bi bi-building me-2"></i>{{ user.org }}</p>
+                    <p class="mb-0"><i class="bi bi-calendar3 me-2"></i>Member since {{ user.created_at[:10] if user.created_at else 'N/A' }}</p>
+                </div>
+            </div>
+        </div>
 
-        </form>
-
+        <div class="card mt-4">
+            <div class="card-header-custom">
+                <h5 style="font-size: 14px;"><i class="bi bi-link-45deg me-2" style="color: var(--primary);"></i>Quick Links</h5>
+            </div>
+            <div class="card-body-custom p-0">
+                <a href="/dashboard" class="list-group-item d-flex align-items-center gap-2" style="color: var(--text-primary);">
+                    <i class="bi bi-grid-1x2" style="color: var(--primary);"></i> Dashboard
+                </a>
+                <a href="/data-input" class="list-group-item d-flex align-items-center gap-2" style="color: var(--text-primary);">
+                    <i class="bi bi-cloud-arrow-up" style="color: var(--accent);"></i> Upload Data
+                </a>
+                <a href="/kpi" class="list-group-item d-flex align-items-center gap-2" style="color: var(--text-primary);">
+                    <i class="bi bi-bar-chart-line" style="color: var(--success);"></i> KPI Review
+                </a>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

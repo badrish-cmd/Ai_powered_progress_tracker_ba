@@ -1,32 +1,292 @@
 {% extends "base.html" %}
 
+{% block title %}Data Input{% endblock %}
+{% block page_title %}Data Input{% endblock %}
+{% block page_subtitle %}Upload files or enter data manually for analysis{% endblock %}
+
 {% block content %}
-<h2>Data Input for Prediction</h2>
-<p class="text-muted">Upload business data or enter values manually</p>
+{% if error %}
+<div class="alert-modern danger fade-in mb-4">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    {{ error }}
+</div>
+{% endif %}
 
-<div class="row mt-4">
-    <div class="col-md-6">
+<div class="row g-4 fade-in">
+    <!-- FILE UPLOAD -->
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-cloud-arrow-up-fill me-2" style="color: var(--primary);"></i>Upload Data File</h5>
+                <span class="badge-custom primary">.csv .xlsx .xls</span>
+            </div>
+            <div class="card-body-custom">
+                <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                    <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                        <i class="bi bi-cloud-arrow-up"></i>
+                        <h5>Drag & drop your file here</h5>
+                        <p>or <span class="browse-btn">browse from your computer</span></p>
+                        <p id="fileName" style="color: var(--primary); font-weight: 600; margin-top: 8px; display: none;"></p>
+                    </div>
+                    <input type="file" name="file" id="fileInput" accept=".csv,.xlsx,.xls" style="display: none;"
+                        onchange="showFileName(this)">
+                    <button type="submit" class="btn-primary-custom mt-3" style="width: auto;">
+                        <i class="bi bi-cpu"></i> Upload & Analyze
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
 
-        <!-- EXCEL UPLOAD -->
-        <div class="card p-4 mb-4">
-            <h5>Upload Excel File</h5>
-            <form method="POST" enctype="multipart/form-data">
-                <input type="file" class="form-control mb-3">
-                <button class="btn btn-dark">Upload & Analyze</button>
-            </form>
+    <!-- MANUAL INPUT -->
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-pencil-square me-2" style="color: var(--accent);"></i>Manual Entry</h5>
+            </div>
+            <div class="card-body-custom">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Enter key-value pairs</label>
+                        <textarea class="form-control" name="manual_data" rows="6"
+                            placeholder="Sales=50000, Revenue=200000, Growth=10"
+                            style="resize: vertical;"></textarea>
+                    </div>
+                    <p style="font-size: 12px; color: var(--text-secondary);">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Use comma-separated key=value format
+                    </p>
+                    <button type="submit" class="btn-primary-custom" style="width: auto;">
+                        <i class="bi bi-lightning-charge"></i> Analyze
+                    </button>
+                </form>
+            </div>
         </div>
 
-        <!-- MANUAL DATA INPUT -->
-        <div class="card p-4">
-            <h5>Enter Data Manually</h5>
-            <form method="POST">
-                <textarea class="form-control mb-3" rows="4"
-                    placeholder="Example: Sales=50000, Revenue=200000, Growth=10">
-                </textarea>
-                <button class="btn btn-dark">Predict</button>
-            </form>
+        <!-- TIPS -->
+        <div class="card mt-4">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-lightbulb-fill me-2" style="color: var(--warning);"></i>Tips</h5>
+            </div>
+            <div class="card-body-custom" style="font-size: 13px; color: var(--text-secondary);">
+                <ul class="mb-0" style="padding-left: 18px;">
+                    <li class="mb-2">Upload <strong>.csv</strong> or <strong>.xlsx</strong> files for best results</li>
+                    <li class="mb-2">Ensure your file has a header row with column names</li>
+                    <li class="mb-2">Numeric columns will get statistical summaries</li>
+                    <li class="mb-2">Duplicate rows are automatically removed</li>
+                    <li>Missing values are automatically detected</li>
+                </ul>
+            </div>
         </div>
-
     </div>
 </div>
+
+<!-- ANALYSIS RESULTS -->
+{% if analysis %}
+<hr style="margin: 32px 0; border-color: var(--border);">
+
+<div class="analysis-header fade-in">
+    <i class="bi bi-check-circle-fill"></i>
+    <div>
+        <h3>Analysis Complete</h3>
+        <p>File: <strong>{{ analysis.filename }}</strong></p>
+    </div>
+</div>
+
+{% if analysis.duplicates_removed and analysis.duplicates_removed > 0 %}
+<div class="alert-modern warning fade-in mb-4">
+    <i class="bi bi-copy"></i>
+    <strong>{{ analysis.duplicates_removed }}</strong> duplicate row{{ 's' if analysis.duplicates_removed != 1 else '' }} detected and removed from your dataset.
+</div>
+{% endif %}
+
+<!-- Summary stats -->
+<div class="row g-4 fade-in">
+    <div class="col-6 col-md-3 stagger-1">
+        <div class="stat-card">
+            <div class="stat-card-icon revenue"><i class="bi bi-list-ol"></i></div>
+            <div class="stat-card-label">Rows (cleaned)</div>
+            <div class="stat-card-value">{{ analysis.rows }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 stagger-2">
+        <div class="stat-card">
+            <div class="stat-card-icon sales"><i class="bi bi-layout-three-columns"></i></div>
+            <div class="stat-card-label">Columns</div>
+            <div class="stat-card-value">{{ analysis.columns }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 stagger-3">
+        <div class="stat-card">
+            <div class="stat-card-icon growth"><i class="bi bi-123"></i></div>
+            <div class="stat-card-label">Numeric Cols</div>
+            <div class="stat-card-value">{{ analysis.numeric_columns | length }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 stagger-4">
+        <div class="stat-card">
+            <div class="stat-card-icon conversion"><i class="bi bi-exclamation-diamond"></i></div>
+            <div class="stat-card-label">Missing Values</div>
+            <div class="stat-card-value">{% if analysis.missing %}{{ analysis.missing | length }}{% else %}0{% endif %}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Data Preview -->
+<div class="card mt-4 fade-in">
+    <div class="card-header-custom">
+        <h5><i class="bi bi-table me-2" style="color: var(--primary);"></i>Data Preview</h5>
+        <span class="badge-custom primary">First 10 rows</span>
+    </div>
+    <div class="card-body-custom">
+        <div class="table-responsive">
+            {{ analysis.preview | safe }}
+        </div>
+    </div>
+</div>
+
+<!-- Column Data Types -->
+<div class="row g-4 mt-2 fade-in">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-filetype-json me-2" style="color: var(--accent);"></i>Column Types</h5>
+            </div>
+            <div class="card-body-custom p-0">
+                <ul class="list-group list-group-flush">
+                    {% for col, dtype in analysis.dtypes.items() %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span style="font-weight: 500;">{{ col }}</span>
+                        <span class="badge-custom {% if 'int' in dtype or 'float' in dtype %}primary{% else %}warning{% endif %}">{{ dtype }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    {% if analysis.missing %}
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-exclamation-triangle-fill me-2" style="color: var(--warning);"></i>Missing Values</h5>
+            </div>
+            <div class="card-body-custom p-0">
+                <ul class="list-group list-group-flush">
+                    {% for col, count in analysis.missing.items() %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span style="font-weight: 500;">{{ col }}</span>
+                        <span class="badge-custom danger">{{ count }} missing</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Statistical Summary -->
+{% if analysis.stats %}
+<div class="card mt-4 fade-in">
+    <div class="card-header-custom">
+        <h5><i class="bi bi-calculator me-2" style="color: var(--success);"></i>Statistical Summary</h5>
+        <span class="badge-custom success">Numeric Columns</span>
+    </div>
+    <div class="card-body-custom">
+        <div class="table-responsive">
+            {{ analysis.stats | safe }}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Drag-and-drop support
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+if (dropZone) {
+    ['dragenter', 'dragover'].forEach(evt => {
+        dropZone.addEventListener(evt, e => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, e => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+        });
+    });
+
+    dropZone.addEventListener('drop', e => {
+        const files = e.dataTransfer.files;
+        if (files.length) {
+            fileInput.files = files;
+            showFileName(fileInput);
+        }
+    });
+}
+
+function showFileName(input) {
+    const label = document.getElementById('fileName');
+    if (input.files.length > 0) {
+        label.textContent = input.files[0].name;
+        label.style.display = 'block';
+    }
+}
+
+// --- Button ripple ---
+document.querySelectorAll('.btn-primary-custom').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        const r = document.createElement('span'); r.classList.add('ripple');
+        const d = Math.max(btn.offsetWidth, btn.offsetHeight);
+        r.style.width = r.style.height = d + 'px';
+        r.style.left = (e.clientX - btn.getBoundingClientRect().left - d / 2) + 'px';
+        r.style.top  = (e.clientY - btn.getBoundingClientRect().top - d / 2) + 'px';
+        btn.appendChild(r); setTimeout(() => r.remove(), 600);
+    });
+});
+
+// --- Auto-redirect to dashboard after successful analysis ---
+{% if analysis %}
+(function() {
+    const REDIRECT_SECONDS = 4;
+    // Create toast
+    const toast = document.createElement('div');
+    toast.className = 'redirect-toast';
+    toast.style.setProperty('--duration', REDIRECT_SECONDS + 's');
+    toast.innerHTML = `
+        <i class="bi bi-check-circle-fill" style="font-size: 22px;"></i>
+        <span>Analysis complete! Redirecting to Dashboard in <span class="countdown">${REDIRECT_SECONDS}</span></span>
+        <div class="progress-bar-thin"></div>
+    `;
+    document.body.appendChild(toast);
+
+    let remaining = REDIRECT_SECONDS;
+    const countdownEl = toast.querySelector('.countdown');
+    const interval = setInterval(() => {
+        remaining--;
+        countdownEl.textContent = remaining;
+        if (remaining <= 0) {
+            clearInterval(interval);
+            window.location.href = '/dashboard';
+        }
+    }, 1000);
+
+    // Allow clicking toast to go immediately
+    toast.style.cursor = 'pointer';
+    toast.addEventListener('click', () => {
+        clearInterval(interval);
+        window.location.href = '/dashboard';
+    });
+})();
+{% endif %}
+</script>
 {% endblock %}

@@ -1,73 +1,541 @@
 {% extends "base.html" %}
 
+{% block title %}AI Powered Progress Tracker for Business Analytics{% endblock %}
+{% block page_title %}AI Powered Progress Tracker for Business Analytics{% endblock %}
+{% block page_subtitle %}Business performance at a glance{% endblock %}
+
 {% block content %}
-<h2>Dashboard Overview</h2>
-<p class="text-muted">Business performance summary</p>
-
-<!-- KPI CARDS -->
-<div class="row mt-4">
-    <div class="col-md-3">
-        <div class="card p-3 text-center shadow-sm">
-            <h6>Revenue</h6>
-            <h4>₹{{ data.revenue }}</h4>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card p-3 text-center shadow-sm">
-            <h6>Sales</h6>
-            <h4>{{ data.sales }}</h4>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card p-3 text-center shadow-sm">
-            <h6>Growth</h6>
-            <h4>{{ data.growth }}%</h4>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card p-3 text-center shadow-sm">
-            <h6>Conversion</h6>
-            <h4>{{ data.conversion }}%</h4>
+{% if not has_data %}
+<!-- EMPTY STATE -->
+<div class="row g-4 reveal">
+    <div class="col-12">
+        <div class="card" style="padding: 60px 20px; text-align: center;">
+            <i class="bi bi-cloud-arrow-up" style="font-size: 48px; color: var(--primary-light); margin-bottom: 16px;"></i>
+            <h4 style="font-weight: 700; margin-bottom: 8px;">No Data Yet</h4>
+            <p style="color: var(--text-secondary); max-width: 400px; margin: 0 auto 20px;">
+                Upload a data file to see your dashboard come alive with charts, KPIs, and AI predictions.
+            </p>
+            <a href="/data-input" class="btn-primary-custom" style="width: auto; display: inline-flex;">
+                <i class="bi bi-cloud-arrow-up"></i> Upload Data Now
+            </a>
         </div>
     </div>
 </div>
 
-<!-- REVENUE GRAPH -->
-<div class="row mt-5">
-    <div class="col-md-8">
-        <div class="card p-4 shadow-sm">
-            <h5>Revenue Trend (Dummy Data)</h5>
-            <canvas id="revenueChart"></canvas>
+<!-- Zero-state cards -->
+<div class="row g-4 mt-2 reveal">
+    <div class="col-md-6 col-xl-3 stagger-1">
+        <div class="stat-card reveal-scale">
+            <div class="stat-card-icon revenue"><i class="bi bi-bar-chart-line"></i></div>
+            <div class="stat-card-label">Metrics</div>
+            <div class="stat-card-value">0</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3 stagger-2">
+        <div class="stat-card reveal-scale">
+            <div class="stat-card-icon sales"><i class="bi bi-graph-up"></i></div>
+            <div class="stat-card-label">Predictions</div>
+            <div class="stat-card-value">0</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3 stagger-3">
+        <div class="stat-card reveal-scale">
+            <div class="stat-card-icon growth"><i class="bi bi-table"></i></div>
+            <div class="stat-card-label">Rows</div>
+            <div class="stat-card-value">0</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3 stagger-4">
+        <div class="stat-card reveal-scale">
+            <div class="stat-card-icon conversion"><i class="bi bi-columns-gap"></i></div>
+            <div class="stat-card-label">Columns</div>
+            <div class="stat-card-value">0</div>
         </div>
     </div>
 </div>
 
-<!-- INSIGHT CARD -->
-<div class="card mt-5 p-4 shadow-sm">
-    <h5>AI Insight</h5>
-    <p>{{ data.insight }}</p>
+<!-- Zero-state chart -->
+<div class="row g-4 mt-2 reveal">
+    <div class="col-lg-8">
+        <div class="card chart-animated reveal-left">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-activity me-2" style="color: var(--primary);"></i>Trend</h5>
+                <span class="badge-custom primary">No Data</span>
+            </div>
+            <div class="card-body-custom">
+                <canvas id="emptyChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="insight-card reveal-right">
+            <h5><i class="bi bi-stars"></i> AI Insight</h5>
+            <p>{{ insight }}</p>
+        </div>
+        <div class="card mt-4">
+            <div class="card-body-custom">
+                <button class="btn-outline-custom w-100 justify-content-center" onclick="loadDemoGuide()">
+                    <i class="bi bi-question-circle"></i> How to Use This App
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 
-<!-- CHART JS -->
+{% else %}
+<!-- KPI STAT CARDS — from uploaded data -->
+<div class="row g-4">
+    {% set kpi_icons = {'0': 'bi-currency-rupee', '1': 'bi-cart-check-fill', '2': 'bi-graph-up-arrow', '3': 'bi-bullseye'} %}
+    {% set kpi_classes = {'0': 'revenue', '1': 'sales', '2': 'growth', '3': 'conversion'} %}
+    {% for detail in kpi_details[:4] %}
+    <div class="col-md-6 col-xl-3 reveal-scale" style="transition-delay: {{ loop.index0 * 0.1 }}s;">
+        <div class="stat-card">
+            <div class="stat-card-icon {{ kpi_classes.get(loop.index0|string, 'revenue') }}">
+                <i class="bi {{ kpi_icons.get(loop.index0|string, 'bi-bar-chart-line') }}"></i>
+            </div>
+            <div class="stat-card-label">{{ detail.name }}</div>
+            <div class="stat-card-value" data-count="{{ detail.total }}">0</div>
+            <span class="stat-card-change {{ detail.trend }}">
+                {% if detail.trend == 'up' %}
+                <i class="bi bi-arrow-up-short"></i> Trending Up
+                {% elif detail.trend == 'down' %}
+                <i class="bi bi-arrow-down-short"></i> Trending Down
+                {% else %}
+                <i class="bi bi-dash"></i> Stable
+                {% endif %}
+            </span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- CHARTS ROW -->
+<div class="row g-4 mt-2">
+    <div class="col-lg-8 reveal-left">
+        <div class="card chart-animated">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-activity me-2" style="color: var(--primary);"></i>Data Trend + Prediction</h5>
+                <span class="badge-custom primary">Linear Regression</span>
+            </div>
+            <div class="card-body-custom">
+                <canvas id="trendChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 reveal-right">
+        <div class="insight-card" id="insightCard">
+            <h5><i class="bi bi-stars"></i> AI Insight</h5>
+            <p id="insightText">{{ insight }}</p>
+            <div class="mt-3 d-flex gap-2 flex-wrap">
+                <button class="btn-outline-custom btn-sm" onclick="loadAiInsight('simple')" id="btnSimple">
+                    <i class="bi bi-lightning-charge"></i> Simple
+                </button>
+                <button class="btn-outline-custom btn-sm" onclick="loadAiInsight('elaborate')" id="btnElaborate">
+                    <i class="bi bi-journal-text"></i> Detailed
+                </button>
+            </div>
+            <div id="insightSpinner" style="display:none; margin-top:12px;">
+                <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                <small style="color: var(--text-secondary); margin-left: 6px;">Generating with AI...</small>
+            </div>
+        </div>
+
+        <!-- Ask AI about your data -->
+        <div class="card mt-4">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-chat-dots-fill me-2" style="color: var(--accent);"></i>Ask AI</h5>
+            </div>
+            <div class="card-body-custom">
+                <div id="chatMessages" style="max-height: 200px; overflow-y: auto; margin-bottom: 12px; font-size: 13px;">
+                    <p style="color: var(--text-secondary);"><i class="bi bi-info-circle me-1"></i>Ask anything about your data...</p>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="askInput" class="form-control" placeholder="e.g. Which metric is declining?" onkeydown="if(event.key==='Enter') askAi()">
+                    <button class="btn-primary-custom" style="width:auto; border-radius: 0 8px 8px 0;" onclick="askAi()">
+                        <i class="bi bi-send"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-lightning-charge-fill me-2" style="color: var(--warning);"></i>Quick Actions</h5>
+            </div>
+            <div class="card-body-custom">
+                <a href="/data-input" class="btn-outline-custom w-100 mb-2 justify-content-center">
+                    <i class="bi bi-cloud-arrow-up"></i> Upload New Data
+                </a>
+                <a href="/kpi" class="btn-outline-custom w-100 mb-2 justify-content-center">
+                    <i class="bi bi-bar-chart-line"></i> View KPIs
+                </a>
+                <button class="btn-outline-custom w-100 mb-2 justify-content-center" onclick="loadPredictionAnalysis()">
+                    <i class="bi bi-graph-up-arrow"></i> Growth / Loss Analysis
+                </button>
+                <button class="btn-outline-custom w-100 justify-content-center" onclick="loadDemoGuide()">
+                    <i class="bi bi-question-circle"></i> How to Use This App
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PREDICTIONS TABLE -->
+{% if kpi_details %}
+<div class="card mt-4 reveal">
+    <div class="card-header-custom">
+        <h5><i class="bi bi-cpu me-2" style="color: var(--accent);"></i>Predictions Summary</h5>
+        <span class="badge-custom success">Next 3 values</span>
+    </div>
+    <div class="card-body-custom p-0">
+        <div class="table-responsive">
+            <table class="table table-animated mb-0">
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Current Total</th>
+                        <th>Avg</th>
+                        <th>Next Prediction</th>
+                        <th>R²</th>
+                        <th>Trend</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in kpi_details %}
+                    <tr>
+                        <td><strong>{{ d.name }}</strong></td>
+                        <td>{{ "{:,.2f}".format(d.total) }}</td>
+                        <td>{{ "{:,.2f}".format(d.average) }}</td>
+                        <td>{{ "{:,.2f}".format(d.next_prediction) }}</td>
+                        <td>{{ d.r_squared }}</td>
+                        <td>
+                            {% if d.trend == 'up' %}
+                            <span class="badge-custom success"><i class="bi bi-arrow-up-short"></i> Up</span>
+                            {% elif d.trend == 'down' %}
+                            <span class="badge-custom danger"><i class="bi bi-arrow-down-short"></i> Down</span>
+                            {% else %}
+                            <span class="badge-custom warning"><i class="bi bi-dash"></i> Flat</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+<!-- AI Prediction Analysis Modal -->
+<div class="modal fade" id="predictionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content" style="border: none; border-radius: 16px;">
+            <div class="modal-header" style="border-bottom: 1px solid var(--border); background: var(--card-bg); border-radius: 16px 16px 0 0;">
+                <h5 class="modal-title"><i class="bi bi-graph-up-arrow me-2" style="color: var(--primary);"></i>Growth & Loss Prediction Analysis</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="predictionBody" style="background: var(--card-bg); white-space: pre-wrap; font-size: 14px; line-height: 1.7;">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-2" style="color: var(--text-secondary);">Analyzing predictions...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Demo Guide Modal -->
+<div class="modal fade" id="demoModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content" style="border: none; border-radius: 16px;">
+            <div class="modal-header" style="border-bottom: 1px solid var(--border); background: var(--card-bg); border-radius: 16px 16px 0 0;">
+                <h5 class="modal-title"><i class="bi bi-question-circle me-2" style="color: var(--accent);"></i>How to Use Predictify</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="demoBody" style="background: var(--card-bg); white-space: pre-wrap; font-size: 14px; line-height: 1.7;">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-2" style="color: var(--text-secondary);">Generating guide...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-const ctx = document.getElementById('revenueChart');
+// ─── Scroll-reveal (IntersectionObserver) ───
+const revealEls = document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale');
+const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); revealObs.unobserve(e.target); } });
+}, { threshold: 0.12 });
+revealEls.forEach(el => revealObs.observe(el));
 
-new Chart(ctx, {
+// ─── Animated counter ───
+function animateCount(el, target, duration = 1200) {
+    const start = performance.now();
+    const fmt = (n) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function tick(now) {
+        const p = Math.min((now - start) / duration, 1);
+        const ease = 1 - Math.pow(1 - p, 3);  // easeOutCubic
+        el.textContent = fmt(ease * target);
+        if (p < 1) requestAnimationFrame(tick);
+        else { el.textContent = fmt(target); el.classList.add('count-done'); }
+    }
+    requestAnimationFrame(tick);
+}
+document.querySelectorAll('[data-count]').forEach(el => {
+    const target = parseFloat(el.dataset.count);
+    const obs = new IntersectionObserver(([e]) => {
+        if (e.isIntersecting) { animateCount(el, target); obs.unobserve(el); }
+    }, { threshold: 0.5 });
+    obs.observe(el);
+});
+
+// ─── Button ripple ───
+document.querySelectorAll('.btn-primary-custom, .btn-outline-custom').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        const r = document.createElement('span'); r.classList.add('ripple');
+        const d = Math.max(btn.offsetWidth, btn.offsetHeight);
+        r.style.width = r.style.height = d + 'px';
+        r.style.left = (e.clientX - btn.getBoundingClientRect().left - d / 2) + 'px';
+        r.style.top  = (e.clientY - btn.getBoundingClientRect().top - d / 2) + 'px';
+        btn.appendChild(r); setTimeout(() => r.remove(), 600);
+    });
+});
+</script>
+<script>
+{% if not has_data %}
+// Empty / zero-state chart — flat line at zero
+new Chart(document.getElementById('emptyChart'), {
     type: 'line',
     data: {
-        labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+        labels: ['', '', '', '', '', '', ''],
         datasets: [{
-            label: 'Revenue',
-            data: [4200, 4800, 4100, 5600, 5100, 6400, 6800],
-            borderWidth: 2,
-            tension: 0.4,
-            fill: false
+            label: 'No Data',
+            data: [0, 0, 0, 0, 0, 0, 0],
+            borderColor: '#cbd5e1',
+            backgroundColor: 'rgba(203,213,225,0.1)',
+            borderWidth: 2, borderDash: [6, 4],
+            tension: 0, fill: true,
+            pointRadius: 0
         }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, max: 10, grid: { color: 'rgba(0,0,0,0.04)' } },
+            x: { grid: { display: false } }
+        }
     }
 });
+{% else %}
+// Build trend chart from actual uploaded data + predictions
+const chartData = {{ chart_data | tojson }};
+
+if (chartData.prediction_datasets && chartData.prediction_datasets.length > 0) {
+    const ds = chartData.prediction_datasets[0];
+    const allLabels = chartData.prediction_labels;
+    const actual = ds.actual;
+    const predicted = ds.predicted;
+
+    // Actual line (with nulls where predictions start)
+    const actualLine = actual.concat(new Array(predicted.length).fill(null));
+    // Predicted line (nulls for actual, then bridge from last actual)
+    const predictedLine = new Array(actual.length - 1).fill(null);
+    predictedLine.push(actual[actual.length - 1]); // connect at last actual point
+    predicted.forEach(v => predictedLine.push(v));
+
+    new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+            labels: allLabels,
+            datasets: [
+                {
+                    label: ds.label.replace(' (actual + predicted)', ' (Actual)'),
+                    data: actualLine,
+                    borderColor: '#6366f1',
+                    backgroundColor: 'rgba(99,102,241,0.08)',
+                    borderWidth: 2.5, tension: 0.3, fill: true,
+                    pointBackgroundColor: '#6366f1', pointRadius: 3, pointHoverRadius: 5
+                },
+                {
+                    label: 'Predicted',
+                    data: predictedLine,
+                    borderColor: '#f59e0b',
+                    backgroundColor: 'rgba(245,158,11,0.08)',
+                    borderWidth: 2.5, tension: 0.3, fill: true,
+                    borderDash: [6, 4],
+                    pointBackgroundColor: '#f59e0b', pointRadius: 4, pointHoverRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { labels: { usePointStyle: true, padding: 16, font: { size: 13 } } },
+                title: {
+                    display: true,
+                    text: 'AI Powered Progress Tracker for Business Analytics',
+                    font: { size: 18 }
+                }
+            },
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Month'
+                    },
+                    grid: { display: false },
+                    ticks: { font: { size: 11 }, maxRotation: 45 }
+                },
+                y: {
+                    title: {
+                        display: true,
+                        text: 'Value'
+                    },
+                    beginAtZero: false,
+                    grid: { color: 'rgba(0,0,0,0.04)' },
+                    ticks: { font: { size: 12 } }
+                }
+            }
+        }
+    });
+}
+{% endif %}
+</script>
+
+<!-- AI Feature Scripts -->
+<script>
+function loadAiInsight(mode) {
+    const txt = document.getElementById('insightText');
+    const spinner = document.getElementById('insightSpinner');
+    spinner.style.display = 'block';
+    txt.style.opacity = '0.5';
+    fetch('/api/ai-insight?mode=' + mode)
+        .then(r => r.json())
+        .then(data => {
+            spinner.style.display = 'none';
+            txt.style.opacity = '1';
+            if (data.insight) {
+                txt.textContent = data.insight;
+            } else if (data.fallback) {
+                txt.textContent = data.fallback;
+                if (data.error) showToast(data.error, 'warning');
+            } else if (data.error) {
+                showToast(data.error, 'danger');
+            }
+        })
+        .catch(() => {
+            spinner.style.display = 'none';
+            txt.style.opacity = '1';
+            showToast('Failed to connect to AI service.', 'danger');
+        });
+}
+
+function loadPredictionAnalysis() {
+    const modal = new bootstrap.Modal(document.getElementById('predictionModal'));
+    const body = document.getElementById('predictionBody');
+    body.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="mt-2" style="color:var(--text-secondary);">Analyzing predictions...</p></div>';
+    modal.show();
+    fetch('/api/prediction-analysis')
+        .then(r => r.json())
+        .then(data => {
+            if (data.analysis) {
+                body.textContent = data.analysis;
+            } else {
+                body.innerHTML = '<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>' + (data.error || 'No analysis available.') + '</div>';
+            }
+        })
+        .catch(() => {
+            body.innerHTML = '<div class="alert alert-danger">Failed to connect to AI service.</div>';
+        });
+}
+
+function loadDemoGuide() {
+    const modal = new bootstrap.Modal(document.getElementById('demoModal'));
+    const body = document.getElementById('demoBody');
+    body.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="mt-2" style="color:var(--text-secondary);">Generating guide...</p></div>';
+    modal.show();
+    fetch('/api/demo-guide')
+        .then(r => r.json())
+        .then(data => {
+            if (data.guide) {
+                body.textContent = data.guide;
+            } else {
+                body.innerHTML = '<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>' + (data.error || 'Could not generate guide.') + '</div>';
+            }
+        })
+        .catch(() => {
+            body.innerHTML = '<div class="alert alert-danger">Failed to connect to AI service.</div>';
+        });
+}
+
+function askAi() {
+    const input = document.getElementById('askInput');
+    const q = input.value.trim();
+    if (!q) return;
+    const chat = document.getElementById('chatMessages');
+    // Add user message
+    chat.innerHTML += '<div style="margin-bottom:8px;"><strong style="color:var(--primary);">You:</strong> ' + escapeHtml(q) + '</div>';
+    chat.innerHTML += '<div id="aiTyping" style="margin-bottom:8px; color:var(--text-secondary);"><i class="bi bi-three-dots"></i> Thinking...</div>';
+    chat.scrollTop = chat.scrollHeight;
+    input.value = '';
+
+    fetch('/api/ask', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question: q})
+    })
+    .then(r => r.json())
+    .then(data => {
+        const typing = document.getElementById('aiTyping');
+        if (typing) typing.remove();
+        const answer = data.answer || data.error || 'No response.';
+        chat.innerHTML += '<div style="margin-bottom:12px; padding:8px 12px; background:var(--bg-secondary); border-radius:8px;"><strong style="color:var(--accent);">AI:</strong> ' + escapeHtml(answer) + '</div>';
+        chat.scrollTop = chat.scrollHeight;
+    })
+    .catch(() => {
+        const typing = document.getElementById('aiTyping');
+        if (typing) typing.remove();
+        chat.innerHTML += '<div style="margin-bottom:12px; color:var(--danger);">Failed to get response.</div>';
+    });
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function showToast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'alert alert-' + type + ' position-fixed';
+    el.style.cssText = 'top:20px;right:20px;z-index:9999;min-width:300px;box-shadow:0 4px 20px rgba(0,0,0,0.15);';
+    el.innerHTML = '<i class="bi bi-info-circle me-2"></i>' + escapeHtml(msg);
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 5000);
+}
+
+// Check Ollama status on page load
+fetch('/api/ollama-status')
+    .then(r => r.json())
+    .then(data => {
+        if (!data.available) {
+            const card = document.getElementById('insightCard');
+            if (card) {
+                const badge = document.createElement('div');
+                badge.innerHTML = '<small style="color:var(--warning); display:block; margin-top:8px;"><i class="bi bi-exclamation-triangle me-1"></i>Ollama offline — using basic insights. Run <code>ollama run gemma3:270m</code> to enable AI.</small>';
+                card.appendChild(badge);
+            }
+        }
+    })
+    .catch(() => {});
 </script>
 {% endblock %}

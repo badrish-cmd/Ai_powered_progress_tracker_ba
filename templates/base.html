@@ -2,37 +2,91 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Predictify | AI Progress Tracker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Predictify{% endblock %} | AI Progress Tracker</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
 
-<!-- NAVBAR -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4">
-    <a class="navbar-brand fw-bold" href="/dashboard">Predictify</a>
-
-    <div class="collapse navbar-collapse">
-        <ul class="navbar-nav ms-auto">
-            <li class="nav-item">
-                <a class="nav-link" href="/dashboard">Dashboard</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="/kpi">KPI Review</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="/setting">Setting</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-danger" href="/logout">Logout</a>
-            </li>
-        </ul>
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <i class="bi bi-graph-up-arrow"></i>
+        <h4>Predictify</h4>
     </div>
-</nav>
 
-<!-- PAGE CONTENT -->
-<div class="container mt-4">
-    {% block content %}{% endblock %}
+    <nav class="sidebar-nav">
+        <div class="sidebar-section-label">Main</div>
+
+        <a href="/dashboard" class="sidebar-link {% if request.path == '/dashboard' %}active{% endif %}">
+            <i class="bi bi-grid-1x2-fill"></i>
+            <span>Dashboard</span>
+        </a>
+
+        <a href="/data-input" class="sidebar-link {% if request.path == '/data-input' %}active{% endif %}">
+            <i class="bi bi-cloud-arrow-up-fill"></i>
+            <span>Data Input</span>
+        </a>
+
+        <a href="/kpi" class="sidebar-link {% if request.path == '/kpi' %}active{% endif %}">
+            <i class="bi bi-bar-chart-line-fill"></i>
+            <span>KPI Review</span>
+        </a>
+
+        <a href="/ai-insights" class="sidebar-link {% if request.path == '/ai-insights' %}active{% endif %}">
+            <i class="bi bi-stars"></i>
+            <span>AI Insights</span>
+        </a>
+
+        <div class="sidebar-section-label" style="margin-top: 12px;">Account</div>
+
+        <a href="/setting" class="sidebar-link {% if request.path == '/setting' %}active{% endif %}">
+            <i class="bi bi-gear-fill"></i>
+            <span>Settings</span>
+        </a>
+
+        <a href="/logout" class="sidebar-link logout">
+            <i class="bi bi-box-arrow-left"></i>
+            <span>Logout</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="sidebar-user-avatar">
+                {{ session.get('user', 'U')[0] | upper }}
+            </div>
+            <div class="sidebar-user-info">
+                <div class="sidebar-user-name">{{ session.get('user', 'User') }}</div>
+                <div class="sidebar-user-role">Member</div>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+    {% block topbar %}
+    <div class="top-bar">
+        <div class="top-bar-title">
+            <h3>{% block page_title %}Dashboard{% endblock %}</h3>
+            <p>{% block page_subtitle %}Overview{% endblock %}</p>
+        </div>
+        <div class="top-bar-actions">
+            <button class="btn-icon" title="Notifications"><i class="bi bi-bell"></i></button>
+            <button class="btn-icon" title="Search"><i class="bi bi-search"></i></button>
+        </div>
+    </div>
+    {% endblock %}
+
+    <div class="page-content">
+        {% block content %}{% endblock %}
+    </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

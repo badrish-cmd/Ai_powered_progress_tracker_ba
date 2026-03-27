@@ -1,66 +1,270 @@
 {% extends "base.html" %}
 
+{% block title %}KPI Review{% endblock %}
+{% block page_title %}KPI Review{% endblock %}
+{% block page_subtitle %}Detailed performance metrics from your uploaded data{% endblock %}
+
 {% block content %}
-<h2>KPI Overview</h2>
-<p class="text-muted">Detailed performance metrics analysis</p>
-
-<div class="row mt-4">
-
-    <!-- SALES BAR CHART -->
-    <div class="col-md-6">
-        <div class="card p-4 shadow-sm">
-            <h5>Quarterly Sales</h5>
-            <canvas id="salesChart"></canvas>
-        </div>
-    </div>
-
-    <!-- GROWTH PIE CHART -->
-    <div class="col-md-6">
-        <div class="card p-4 shadow-sm">
-            <h5>Growth Contribution</h5>
-            <canvas id="growthChart"></canvas>
-        </div>
-    </div>
-
-</div>
-
-<!-- KPI LIST -->
-<div class="row mt-5">
-    <div class="col-md-6">
-        <div class="card p-4 shadow-sm">
-            <h5>Top KPIs</h5>
-            <ul class="list-group">
-                <li class="list-group-item">Revenue: ₹{{ data.revenue }}</li>
-                <li class="list-group-item">Sales: {{ data.sales }}</li>
-                <li class="list-group-item">Growth: {{ data.growth }}%</li>
-                <li class="list-group-item">Conversion: {{ data.conversion }}%</li>
-            </ul>
+{% if not has_data %}
+<!-- EMPTY STATE -->
+<div class="row g-4 reveal">
+    <div class="col-12">
+        <div class="card" style="padding: 60px 20px; text-align: center;">
+            <i class="bi bi-bar-chart-line" style="font-size: 48px; color: var(--primary-light); margin-bottom: 16px;"></i>
+            <h4 style="font-weight: 700; margin-bottom: 8px;">No KPI Data</h4>
+            <p style="color: var(--text-secondary); max-width: 400px; margin: 0 auto 20px;">
+                Upload a data file first to see KPI metrics, charts, and predictions here.
+            </p>
+            <a href="/data-input" class="btn-primary-custom" style="width: auto; display: inline-flex;">
+                <i class="bi bi-cloud-arrow-up"></i> Upload Data
+            </a>
         </div>
     </div>
 </div>
 
-<!-- CHART JS -->
+<!-- Zero-state charts -->
+<div class="row g-4 mt-2 reveal">
+    <div class="col-lg-7">
+        <div class="card chart-animated reveal-left">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-bar-chart-fill me-2" style="color: var(--primary);"></i>Column Totals</h5>
+                <span class="badge-custom primary">No Data</span>
+            </div>
+            <div class="card-body-custom"><canvas id="emptyBar" height="110"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card chart-animated reveal-right">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-pie-chart-fill me-2" style="color: var(--accent);"></i>Distribution</h5>
+                <span class="badge-custom success">No Data</span>
+            </div>
+            <div class="card-body-custom"><canvas id="emptyPie" height="160"></canvas></div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- KPI Summary Cards -->
+<div class="row g-4">
+    {% set kpi_icons = {'0': 'bi-currency-rupee', '1': 'bi-cart-check-fill', '2': 'bi-graph-up-arrow', '3': 'bi-bullseye'} %}
+    {% set kpi_classes = {'0': 'revenue', '1': 'sales', '2': 'growth', '3': 'conversion'} %}
+    {% for detail in kpi_details[:4] %}
+    <div class="col-md-6 col-xl-3 reveal-scale" style="transition-delay: {{ loop.index0 * 0.1 }}s;">
+        <div class="stat-card">
+            <div class="stat-card-icon {{ kpi_classes.get(loop.index0|string, 'revenue') }}">
+                <i class="bi {{ kpi_icons.get(loop.index0|string, 'bi-bar-chart-line') }}"></i>
+            </div>
+            <div class="stat-card-label">{{ detail.name }}</div>
+            <div class="stat-card-value" data-count="{{ detail.total }}">0</div>
+            <span class="stat-card-change {{ detail.trend }}">
+                {% if detail.trend == 'up' %}<i class="bi bi-arrow-up-short"></i> Up
+                {% elif detail.trend == 'down' %}<i class="bi bi-arrow-down-short"></i> Down
+                {% else %}<i class="bi bi-dash"></i> Stable{% endif %}
+            </span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Charts Row —  bar (column totals) + doughnut (distribution) -->
+<div class="row g-4 mt-2">
+    <div class="col-lg-7 reveal-left">
+        <div class="card chart-animated">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-bar-chart-fill me-2" style="color: var(--primary);"></i>Column Totals</h5>
+                <span class="badge-custom primary">From Data</span>
+            </div>
+            <div class="card-body-custom">
+                <canvas id="barChart" height="110"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5 reveal-right">
+        <div class="card chart-animated">
+            <div class="card-header-custom">
+                <h5><i class="bi bi-pie-chart-fill me-2" style="color: var(--accent);"></i>Distribution</h5>
+                <span class="badge-custom success">Column Share</span>
+            </div>
+            <div class="card-body-custom">
+                <canvas id="pieChart" height="160"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed KPI Table -->
+<div class="card mt-4 reveal">
+    <div class="card-header-custom">
+        <h5><i class="bi bi-clipboard-data-fill me-2" style="color: var(--success);"></i>KPI Details + Predictions</h5>
+    </div>
+    <div class="card-body-custom p-0">
+        <div class="table-responsive">
+            <table class="table table-animated mb-0">
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Total</th>
+                        <th>Average</th>
+                        <th>Next Predicted</th>
+                        <th>R²</th>
+                        <th>Status</th>
+                        <th>Trend</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in kpi_details %}
+                    <tr>
+                        <td><strong>{{ d.name }}</strong></td>
+                        <td>{{ "{:,.2f}".format(d.total) }}</td>
+                        <td>{{ "{:,.2f}".format(d.average) }}</td>
+                        <td>{{ "{:,.2f}".format(d.next_prediction) }}</td>
+                        <td>{{ d.r_squared }}</td>
+                        <td>
+                            {% if d.status == 'On Track' %}
+                            <span class="badge-custom success">{{ d.status }}</span>
+                            {% elif d.status == 'Declining' %}
+                            <span class="badge-custom danger">{{ d.status }}</span>
+                            {% else %}
+                            <span class="badge-custom warning">{{ d.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if d.trend == 'up' %}
+                            <i class="bi bi-arrow-up-short" style="color: var(--success); font-size: 18px;"></i>
+                            {% elif d.trend == 'down' %}
+                            <i class="bi bi-arrow-down-short" style="color: var(--danger); font-size: 18px;"></i>
+                            {% else %}
+                            <i class="bi bi-dash" style="color: var(--warning); font-size: 18px;"></i>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-new Chart(document.getElementById('salesChart'), {
+// ─── Scroll-reveal (IntersectionObserver) ───
+const revealEls = document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale');
+const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); revealObs.unobserve(e.target); } });
+}, { threshold: 0.12 });
+revealEls.forEach(el => revealObs.observe(el));
+
+// ─── Animated counter ───
+function animateCount(el, target, duration = 1200) {
+    const start = performance.now();
+    const fmt = (n) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function tick(now) {
+        const p = Math.min((now - start) / duration, 1);
+        const ease = 1 - Math.pow(1 - p, 3);
+        el.textContent = fmt(ease * target);
+        if (p < 1) requestAnimationFrame(tick);
+        else { el.textContent = fmt(target); el.classList.add('count-done'); }
+    }
+    requestAnimationFrame(tick);
+}
+document.querySelectorAll('[data-count]').forEach(el => {
+    const target = parseFloat(el.dataset.count);
+    const obs = new IntersectionObserver(([e]) => {
+        if (e.isIntersecting) { animateCount(el, target); obs.unobserve(el); }
+    }, { threshold: 0.5 });
+    obs.observe(el);
+});
+
+// ─── Button ripple ───
+document.querySelectorAll('.btn-primary-custom, .btn-outline-custom').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        const r = document.createElement('span'); r.classList.add('ripple');
+        const d = Math.max(btn.offsetWidth, btn.offsetHeight);
+        r.style.width = r.style.height = d + 'px';
+        r.style.left = (e.clientX - btn.getBoundingClientRect().left - d / 2) + 'px';
+        r.style.top  = (e.clientY - btn.getBoundingClientRect().top - d / 2) + 'px';
+        btn.appendChild(r); setTimeout(() => r.remove(), 600);
+    });
+});
+
+{% if not has_data %}
+// Empty bar chart
+new Chart(document.getElementById('emptyBar'), {
     type: 'bar',
     data: {
-        labels: ['Q1','Q2','Q3','Q4'],
+        labels: ['No Data'],
+        datasets: [{ label: 'Value', data: [0], backgroundColor: 'rgba(203,213,225,0.5)', borderRadius: 6 }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, max: 10, grid: { color: 'rgba(0,0,0,0.04)' } }, x: { grid: { display: false } } }
+    }
+});
+// Empty pie chart
+new Chart(document.getElementById('emptyPie'), {
+    type: 'doughnut',
+    data: {
+        labels: ['No Data'],
+        datasets: [{ data: [1], backgroundColor: ['#e2e8f0'], borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '60%', plugins: { legend: { position: 'bottom' } } }
+});
+{% else %}
+// Bar Chart — column totals
+const colSums = {{ col_sums | tojson }};
+const barLabels = Object.keys(colSums);
+const barValues = Object.values(colSums);
+const barColors = ['rgba(99,102,241,0.7)', 'rgba(6,182,212,0.7)', 'rgba(16,185,129,0.7)',
+                   'rgba(245,158,11,0.7)', 'rgba(239,68,68,0.7)', 'rgba(168,85,247,0.7)'];
+
+new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+        labels: barLabels,
         datasets: [{
-            label: 'Sales',
-            data: [120, 190, 300, 250]
+            label: 'Total',
+            data: barValues,
+            backgroundColor: barColors.slice(0, barLabels.length),
+            borderRadius: 6, borderSkipped: false
         }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' } },
+            x: { grid: { display: false } }
+        }
     }
 });
 
-new Chart(document.getElementById('growthChart'), {
-    type: 'pie',
+// Doughnut Chart — distribution
+new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
     data: {
-        labels: ['Product A','Product B','Product C'],
+        labels: barLabels,
         datasets: [{
-            data: [40, 35, 25]
+            data: barValues,
+            backgroundColor: ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#a855f7'],
+            borderWidth: 0, spacing: 3
         }]
+    },
+    options: {
+        responsive: true, cutout: '60%',
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { padding: 16, usePointStyle: true, pointStyleWidth: 10, font: { size: 12 } }
+            }
+        }
     }
 });
+{% endif %}
 </script>
 {% endblock %}
